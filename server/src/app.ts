@@ -7,7 +7,7 @@ import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import errorMiddleware from "./middleware/error.middleware.js";
 import cookieParser from "cookie-parser";
-
+import userRoutes from "./routes/user.routes.js";
 const app = express();
 
 // Security middleware
@@ -15,7 +15,8 @@ app.use(helmet());
 
 // CORS configuration
 app.use(cors({
-  origin: "http://localhost:5173"
+  origin: "http://localhost:5173",
+  credentials: true,
 }));
 
 // Body parser
@@ -24,9 +25,9 @@ app.use(cookieParser());
 // API Routes
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
 
 // Global Error Middleware (must be last)
 app.use(errorMiddleware);
-
 
 export default app;

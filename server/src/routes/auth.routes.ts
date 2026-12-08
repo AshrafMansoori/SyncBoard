@@ -3,6 +3,7 @@ import { Router } from "express";
 import {
   signup,
   login,
+  logout
 } from "../controllers/auth.controller.js";
 
 import validate from "../middleware/validate.middleware.js";
@@ -18,5 +19,7 @@ router.post("/signup", validate(signupSchema), signup);
 
 // Login
 router.post("/login", validate(loginSchema), login);
+
+router.post("/logout", logout);
 
 export default router;

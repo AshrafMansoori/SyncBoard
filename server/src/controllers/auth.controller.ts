@@ -3,6 +3,7 @@ import type { Request, Response, NextFunction } from "express";
 import {
   signupUser,
   loginUser,
+  logoutUser,
 } from "../services/auth.service.js";
 import ApiResponse from "../utils/ApiResponse.js";
 
@@ -65,3 +66,35 @@ export async function login(
     next(error);
   }
 }
+
+
+export async function logout(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const sessionToken = req.cookies?.syncboard_session;
+
+    if (sessionToken) {
+      await logoutUser(sessionToken);
+    }
+
+    res.clearCookie("syncboard_session", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+    });
+
+    res.status(200).json(
+      new ApiResponse({
+        success: true,
+        message: "Logged out successfully",
+      })
+    );
+  } catch (error) {
+    next(error);
+  }
+}
+
