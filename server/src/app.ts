@@ -8,6 +8,8 @@ import authRoutes from "./routes/auth.routes.js";
 import errorMiddleware from "./middleware/error.middleware.js";
 import cookieParser from "cookie-parser";
 import userRoutes from "./routes/user.routes.js";
+import workspaceRoutes from "./routes/workspace.routes.js";
+
 const app = express();
 
 // Security middleware
@@ -26,6 +28,7 @@ app.use(cookieParser());
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/workspaces", workspaceRoutes);
 
 // Global Error Middleware (must be last)
 app.use(errorMiddleware);

@@ -1,21 +1,88 @@
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import {
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
+
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+import Dashboard from "./pages/Dashboard";
+
+import useAuthStore from "./store/auth.store";
+import { getCurrentUser } from "./services/auth.service";
 
 function App() {
-  const [message, setMessage] = useState("Connecting to server...");
+  const isAuthenticated = useAuthStore(
+    (state) => state.isAuthenticated
+  );
 
+  const isLoading = useAuthStore(
+    (state) => state.isLoading
+  );
+
+  const setUser = useAuthStore(
+    (state) => state.setUser
+  );
+
+  const clearUser = useAuthStore(
+    (state) => state.clearUser
+  );
+
+  // Restore login state after page refresh
   useEffect(() => {
-    fetch("http://localhost:5000/api/health")
-      .then((response) => response.json())
-      .then((data) => setMessage(data.message))
-      .catch(() => setMessage("Backend connection failed!"));
-  }, []);
+    async function checkAuth() {
+      try {
+        const response = await getCurrentUser();
+        setUser(response.data);
+      } catch {
+        clearUser();
+      }
+    }
+
+    checkAuth();
+  }, [setUser, clearUser]);
+
+  if (isLoading) {
+    return <div>Loading SyncBoard...</div>;
+  }
 
   return (
-    <div>
-      <h1>SyncBoard</h1>
-      <p>{message}</p>
-    </div>
+    <Routes>
+      <Route
+        path="/"
+        element={
+          <Navigate
+            to={isAuthenticated ? "/dashboard" : "/login"}
+            replace
+          />
+        }
+      />
+
+      <Route
+        path="/login"
+        element={
+          isAuthenticated ? <Navigate to="/dashboard" /> : <Login />
+        }
+      />
+
+      <Route
+        path="/signup"
+        element={
+          isAuthenticated ? <Navigate to="/dashboard" /> : <Signup />
+        }
+      />
+
+      <Route
+        path="/dashboard"
+        element={
+          isAuthenticated ? <Dashboard /> : <Navigate to="/login" />
+        }
+      />
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 
