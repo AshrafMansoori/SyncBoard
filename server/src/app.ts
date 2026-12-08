@@ -4,7 +4,9 @@ import cors from "cors";
 import helmet from "helmet";
 
 import healthRoutes from "./routes/health.routes.js";
+import authRoutes from "./routes/auth.routes.js";
 import errorMiddleware from "./middleware/error.middleware.js";
+import cookieParser from "cookie-parser";
 
 const app = express();
 
@@ -18,11 +20,13 @@ app.use(cors({
 
 // Body parser
 app.use(express.json());
-
+app.use(cookieParser());
 // API Routes
 app.use("/api/health", healthRoutes);
+app.use("/api/auth", authRoutes);
 
 // Global Error Middleware (must be last)
 app.use(errorMiddleware);
+
 
 export default app;
