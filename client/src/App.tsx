@@ -9,6 +9,9 @@ import {
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Dashboard from "./pages/Dashboard";
+import Projects from "./pages/Projects";
+import ProjectDetails from "./pages/ProjectDetails";
+import AppLayout from "./components/AppLayout";
 
 import useAuthStore from "./store/auth.store";
 import { getCurrentUser } from "./services/auth.service";
@@ -30,7 +33,6 @@ function App() {
     (state) => state.clearUser
   );
 
-  // Restore login state after page refresh
   useEffect(() => {
     async function checkAuth() {
       try {
@@ -45,7 +47,7 @@ function App() {
   }, [setUser, clearUser]);
 
   if (isLoading) {
-    return <div>Loading SyncBoard...</div>;
+    return <div className="p-10 text-center">Loading SyncBoard...</div>;
   }
 
   return (
@@ -75,11 +77,14 @@ function App() {
       />
 
       <Route
-        path="/dashboard"
         element={
-          isAuthenticated ? <Dashboard /> : <Navigate to="/login" />
+          isAuthenticated ? <AppLayout /> : <Navigate to="/login" />
         }
-      />
+      >
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/projects" element={<Projects />} />
+        <Route path="/projects/:projectId" element={<ProjectDetails />} />
+      </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
