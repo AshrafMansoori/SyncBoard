@@ -4,6 +4,14 @@ SyncBoard is a collaborative task-board application. The client is built with
 React, TypeScript, and Vite; the API uses Express and TypeScript; PostgreSQL,
 accessed through Prisma, is the persistent source of truth.
 
+# Home
+<img width="1917" height="912" alt="image" src="https://github.com/user-attachments/assets/10112e49-3185-46cb-8aa4-b7748aa1b4a1" />
+# projects
+<img width="1916" height="905" alt="image" src="https://github.com/user-attachments/assets/cfed8842-9101-41d2-8fb7-bcf3619d4bbe" />
+# Tasks
+<img width="1916" height="902" alt="image" src="https://github.com/user-attachments/assets/94e6cda2-1c2a-4b30-b5c0-79806aef2f60" />
+
+
 ## Product overview
 
 SyncBoard helps teams organize work in shared workspaces and boards. Users can
@@ -11,16 +19,6 @@ create projects, manage ordered task lists and cards, assign work, collaborate
 through comments and activity, and follow board changes in real time. Workspace
 roles control who can view, edit, invite, and manage members.
 
-## Project ownership
-
-The GitHub repository is [AshrafMansoori/SyncBoard](https://github.com/AshrafMansoori/SyncBoard);
-the repository owner is **Ashraf Mansoori** (`@AshrafMansoori`). In the
-application, a workspace's **Owner** is the account that created that
-workspace. The workspace Owner can manage all workspace settings and members,
-assign Admin roles, and delete the workspace. Admins can manage most workspace
-settings and membership, but cannot delete the workspace or assign Admin
-roles. Members can create and edit board content. Viewers can view boards but
-cannot change their content.
 
 ## Run locally
 
@@ -246,3 +244,14 @@ AI assistance (Copilot SDK in VS Code) was used to inspect and modify the
 application, add tests and a load-test script, and draft this documentation.
 The load-test result above was produced by running the repository's load-test
 script locally.
+
+## Project ownership
+
+The GitHub repository is [AshrafMansoori/SyncBoard](https://github.com/AshrafMansoori/SyncBoard);
+the repository owner is **Ashraf Mansoori** (`@AshrafMansoori`). In the
+application, a workspace's **Owner** is the account that created that
+workspace. The workspace Owner can manage all workspace settings and members,
+assign Admin roles, and delete the workspace. Admins can manage most workspace
+settings and membership, but cannot delete the workspace or assign Admin
+roles. Members can create and edit board content. Viewers can view boards but
+cannot change their content.
