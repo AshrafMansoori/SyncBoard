@@ -4,6 +4,24 @@ SyncBoard is a collaborative task-board application. The client is built with
 React, TypeScript, and Vite; the API uses Express and TypeScript; PostgreSQL,
 accessed through Prisma, is the persistent source of truth.
 
+## Product overview
+
+SyncBoard helps teams organize work in shared workspaces and boards. Users can
+create projects, manage ordered task lists and cards, assign work, collaborate
+through comments and activity, and follow board changes in real time. Workspace
+roles control who can view, edit, invite, and manage members.
+
+## Project ownership
+
+The GitHub repository is [AshrafMansoori/SyncBoard](https://github.com/AshrafMansoori/SyncBoard);
+the repository owner is **Ashraf Mansoori** (`@AshrafMansoori`). In the
+application, a workspace's **Owner** is the account that created that
+workspace. The workspace Owner can manage all workspace settings and members,
+assign Admin roles, and delete the workspace. Admins can manage most workspace
+settings and membership, but cannot delete the workspace or assign Admin
+roles. Members can create and edit board content. Viewers can view boards but
+cannot change their content.
+
 ## Run locally
 
 ### Requirements
@@ -56,21 +74,83 @@ To run the automated checks, use a terminal in `server/` for `npm test` and a
 terminal in `client/` for `npm run build` and `npm run lint`. Database-backed
 integration tests require the configured PostgreSQL database to be available.
 
+### Common scripts
+
+Run these commands from the corresponding `client/` or `server/` directory:
+
+| Project | Command | Purpose |
+| :--- | :--- | :--- |
+| Client | `npm run dev` | Start the Vite development server |
+| Client | `npm run build` | Type-check and create the production client bundle |
+| Client | `npm run lint` | Run ESLint |
+| Client | `npm run preview` | Preview a previously built client bundle |
+| Server | `npm run dev` | Start the API with the TypeScript watcher |
+| Server | `npm run build` | Compile the API TypeScript |
+| Server | `npm start` | Run the compiled API (run `npm run build` first) |
+| Server | `npm test` | Run permission, offline-queue, and integration tests |
+| Server | `npm run load-test` | Run the concurrent board smoke test |
+| Server | `npm run seed:demo` | Create/update demo users and workspace |
+
+## Repository structure
+
+```text
+SyncBoard/
+├── README.md
+├── client/                         # React/Vite web application
+│   ├── .env.example                # Client API URL
+│   ├── package.json                # Client scripts and dependencies
+│   └── src/
+│       ├── assets/                 # Static client assets
+│       ├── components/             # Shared layout and UI components
+│       ├── pages/                  # Dashboard, boards, auth, settings, teams
+│       ├── services/               # HTTP API clients and offline queue
+│       ├── store/                  # Client-side authentication state
+│       ├── App.tsx                 # Routes
+│       └── main.tsx                # Client entry point
+└── server/                         # Express/Prisma API
+    ├── .env.example                # Database, API, CORS, and optional mail
+    ├── package.json                # Server scripts and dependencies
+    ├── prisma/
+    │   ├── migrations/             # Database migration history
+    │   └── schema.prisma           # Data model
+    ├── scripts/                    # Load test and demo-data setup
+    ├── tests/                      # Permission, offline, and integration tests
+    └── src/
+        ├── config/                 # Prisma and runtime configuration
+        ├── controllers/            # HTTP request handlers
+        ├── middleware/             # Authentication, validation, errors
+        ├── routes/                 # API route registration
+        ├── security/               # Shared role/permission checks
+        ├── services/               # Database and application logic
+        ├── utils/                  # Shared helpers and response types
+        ├── validators/             # Request schemas
+        ├── app.ts                  # Express application and middleware
+        └── index.ts                # API process entry point
+```
+
+The client and server are separate npm projects with independent lockfiles.
+Install dependencies and run scripts from the relevant project directory.
+Generated Prisma client files and installed dependencies are not listed above.
+
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Browser["Browser<br/>React + TypeScript + Vite"]
-    Local["Browser storage<br/>board cache + offline queue"]
-    API["Express API<br/>authentication, validation,<br/>workspace roles"]
-    Realtime["Server-Sent Events<br/>board updates + presence"]
+    subgraph Browser["Browser"]
+        Client["React + TypeScript + Vite"]
+        Local["localStorage<br/>board cache + offline queue"]
+    end
+    subgraph Server["Application server"]
+        API["Express API<br/>authentication, validation,<br/>workspace permissions"]
+        Events["Server-Sent Events<br/>board updates + presence"]
+    end
     DB[("PostgreSQL<br/>Prisma")]
 
-    Browser <-->|"HTTP / JSON<br/>session cookie"| API
-    Browser -->|"subscribe"| Realtime
-    Realtime -->|"authorized changes"| API
-    API <-->|"Prisma queries / transactions"| DB
-    Browser <-->|"offline changes"| Local
+    Client <-->|"HTTP / JSON<br/>HTTP-only session cookie"| API
+    Client <-->|"SSE stream"| Events
+    API -->|"publish changes"| Events
+    API <-->|"queries / transactions"| DB
+    Client <-->|"offline changes"| Local
 ```
 
 The client uses React Router for pages and Zustand for authentication state.
