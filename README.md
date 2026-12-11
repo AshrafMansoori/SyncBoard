@@ -1,95 +1,168 @@
 # SyncBoard
 
-SyncBoard is a TypeScript task-board application with a React/Vite client, an
-Express API, PostgreSQL persistence, Prisma migrations, and server-enforced
-workspace roles.
+SyncBoard is a collaborative task-board application. The client is built with
+React, TypeScript, and Vite; the API uses Express and TypeScript; PostgreSQL,
+accessed through Prisma, is the persistent source of truth.
 
-## Local development
+## Run locally
 
-Requirements: Node.js 20+, npm, and PostgreSQL.
+### Requirements
 
-1. Create a PostgreSQL database and copy `server/.env.example` to
-   `server/.env`. Set `DATABASE_URL` to that database.
-2. From `server/`, run `npm ci`, `npx prisma generate`, and
-   `npx prisma migrate deploy`.
-3. From `server/`, run `npm run dev`.
-4. Copy `client/.env.example` to `client/.env`, then run `npm ci` and
-   `npm run dev` from `client/`.
+- Node.js supported by Vite 8 (20.19+ or 22.12+) and npm
+- PostgreSQL
 
-The client uses HTTP-only session cookies; do not put database credentials,
-SMTP credentials, or session secrets in client-side environment variables.
+### Configure and start the API
 
-## Configuration
+Create a PostgreSQL database, then open a terminal in the repository root:
 
-`server/.env.example` documents the database URL, API port, allowed web origins,
-client URL, and optional SMTP settings. Email invitations require a configured
-SMTP host, port, user, password, and sender address. Link invitations work
-without SMTP. In production, set `NODE_ENV=production`, `CLIENT_URL`, and
-`CORS_ORIGINS` to the deployed HTTPS application origin(s); the session cookie
-is Secure and SameSite=None in production.
+```powershell
+cd server
+npm ci
+Copy-Item .env.example .env
+```
 
-## Included functionality
+Set `DATABASE_URL` in `server/.env` to the database you created. The example
+uses `postgresql://postgres:password@localhost:5432/syncboard`; replace the
+credentials and database name to match your local setup. The default API port
+is `5000`.
 
-- Argon2 password hashing and random, database-backed, hashed session tokens.
-- Workspaces, expiring invitation links, optional SMTP invitations, and
-  Owner/Admin/Member/Viewer roles enforced by the API.
-- Boards with ordered lists and cards, due dates, priorities, assignments,
-  archive/restore, search, assignee/due-date filters, and drag-and-drop ordering.
-- A live dashboard and personal My Tasks view populated from actual workspace,
-  board, and assignment data, with route-aware sidebar navigation.
-- Board updates delivered over Server-Sent Events. Board writes are serialized
-  by a PostgreSQL-backed board revision, and card edits support revision
-  conflicts instead of silently overwriting a stale edit. Active membership is
-  rechecked on live connections; removing a member closes their streams.
-- Labels and filters, checklists, comments with @mentions, board/card activity,
-  guarded undo, assignment/mention/due-soon notifications, and live viewer and
-  card-editing presence.
-- A user-scoped local queue for offline card and list changes, labels,
-  checklists, comments, archive, and delete. On reconnect, changes sync in
-  order; stale changes are retained and surfaced for an explicit conflict
-  decision.
-- Authentication rate limiting, request validation, CORS allow-listing,
-  Helmet headers, and request body size limits.
+Generate the Prisma client, apply migrations, and start the API:
 
-## Tests and load test
+```powershell
+npx prisma generate
+npx prisma migrate deploy
+npm run dev
+```
 
-Run `npm test` and `npm run load-test` from `server/`. The integration tests use
-the configured database and clean up their temporary users/workspaces. The load
-test provisions 50 users, creates and moves 50 cards concurrently on one board,
-then compares all 50 final board snapshots and verifies contiguous card order.
+Keep this terminal open while using the app. The API health check is
+`http://localhost:5000/api/health`.
 
-Latest local run: **50 users, 50 concurrent creates, 50 concurrent moves,
-50/50 identical snapshots, 50/50 consistent card positions; passed in 3,164 ms**
-against the local PostgreSQL database. This is a local baseline, not a hosted
-production capacity claim.
+### Start the client
 
-To create a demo workspace with one account for each role, set a strong
-`DEMO_PASSWORD` (at least 16 characters) in the server environment and run
-`npm run seed:demo`. Demo emails can be overridden with `DEMO_OWNER_EMAIL`,
-`DEMO_ADMIN_EMAIL`, `DEMO_MEMBER_EMAIL`, and `DEMO_VIEWER_EMAIL`. Never use the
-demo password or demo accounts for real user data.
+In a second terminal from the repository root:
 
-## Deployment
+```powershell
+cd client
+npm ci
+Copy-Item .env.example .env
+npm run dev
+```
 
-The app is not deployed by this repository. A production deployment needs a
-public PostgreSQL instance, a Node-compatible API host, a static client host,
-HTTPS domains, and (if email invitations are needed) SMTP credentials. Apply
-migrations with `npx prisma migrate deploy`, build with `npm run build` in both
-`server/` and `client/`, and configure the environment values above in the
-hosting providers' secret managers. Do not commit `.env` files.
+Open the Vite URL printed in the terminal (normally
+`http://localhost:5173`). `client/.env` can set `VITE_API_URL`; it defaults to
+`http://localhost:5000/api`.
 
-## Deployment status and remaining work
+To run the automated checks, use a terminal in `server/` for `npm test` and a
+terminal in `client/` for `npm run build` and `npm run lint`. Database-backed
+integration tests require the configured PostgreSQL database to be available.
 
-The application has not been deployed publicly. Deployment, production
-database/SMTP configuration, and hosted test accounts still require a hosting
-target and provider configuration. Basic card descriptions use a plain text
-editor (not a rich-text editor). Undo currently covers tracked card and list
-mutations, but not label, checklist, or comment actions. The optional AI feature
-and keyboard shortcuts are also not included.
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser["Browser<br/>React + TypeScript + Vite"]
+    Local["Browser storage<br/>board cache + offline queue"]
+    API["Express API<br/>authentication, validation,<br/>workspace roles"]
+    Realtime["Server-Sent Events<br/>board updates + presence"]
+    DB[("PostgreSQL<br/>Prisma")]
+
+    Browser <-->|"HTTP / JSON<br/>session cookie"| API
+    Browser -->|"subscribe"| Realtime
+    Realtime -->|"authorized changes"| API
+    API <-->|"Prisma queries / transactions"| DB
+    Browser <-->|"offline changes"| Local
+```
+
+The client uses React Router for pages and Zustand for authentication state.
+The API validates requests, authenticates users using HTTP-only session
+cookies, and checks workspace roles before allowing operations. PostgreSQL
+stores users, workspaces, memberships, boards, cards, and collaboration data.
+Server-Sent Events notify connected board clients of changes; the browser then
+fetches the latest board state through the API.
+
+## Syncing and conflict handling
+
+- Online board mutations go through the API. Card updates carry a revision;
+  transactional writes compare the submitted revision with the current one and
+  return HTTP `409 Conflict` if another change has made it stale.
+- Board changes are published to connected clients over Server-Sent Events.
+  The event stream is a notification channel, while the API/database remain
+  authoritative for board contents.
+- When offline, supported card and list mutations, labels, checklists, and
+  comments are applied optimistically and saved in browser `localStorage`.
+  The queue is scoped to the signed-in user and board and replays in order when
+  connectivity returns. Temporary IDs are mapped to server IDs as creates
+  succeed.
+- A network failure leaves unsent mutations queued for retry. A revision
+  conflict pauses replay and refreshes the board. The user can choose **Keep
+  mine** (retry the pending edit against the latest card revision) or
+  **Discard pending**. The app does not automatically merge conflicting
+  edits field-by-field.
+- Offline changes exist only in that browser's local storage until they sync.
+  Clearing site data or using another device does not transfer or recover
+  pending local changes.
+
+## Load test
+
+Run `npm run load-test` from `server/` with the local PostgreSQL configuration
+available. The script creates temporary test users, performs concurrent board
+operations, checks that all users receive identical board snapshots and that
+card positions are contiguous, then removes its test data.
+
+Latest local run:
+
+| Users | Concurrent creates | Concurrent moves | Identical snapshots | Consistent positions | Result | Duration |
+| ---: | ---: | ---: | ---: | ---: | :--- | ---: |
+| 50 | 50 | 50 | 50/50 | 50/50 | Passed | 4,384 ms |
+
+This is a local correctness/load smoke test, not a production capacity or
+latency guarantee. Results depend on the machine and database used.
+
+## Assumptions and configuration
+
+- PostgreSQL is the authoritative store; the browser cache and offline queue
+  are conveniences, not backups.
+- Workspace roles apply to workspace content: Owners, Admins, and Members can
+  make content changes; Viewers have read-only board access. Workspace
+  membership administration is restricted to Owners and Admins, while deleting
+  a workspace is Owner-only.
+- A newly created workspace has its creator as Owner. Invitation links expire
+  after seven days. SMTP is optional; without SMTP, managers can create a
+  shareable invitation link.
+- `server/.env.example` documents `DATABASE_URL`, `PORT`, `NODE_ENV`,
+  `CLIENT_URL`, `CORS_ORIGINS`, and optional SMTP settings.
+  `client/.env.example` documents `VITE_API_URL`.
+- Do not commit `.env` files or put database/SMTP credentials in client
+  variables. For production, configure HTTPS origins and secrets through the
+  hosting provider.
+
+An optional demo workspace can be created with `npm run seed:demo` from
+`server/`. Set `DEMO_PASSWORD` to a strong value of at least 16 characters
+first. The demo script creates or updates demo accounts and role memberships;
+use only in a local or dedicated demo database, never with real user data.
+
+## Known limitations
+
+- The project is not deployed by this repository. A production deployment
+  still needs a hosting target, PostgreSQL, HTTPS, and production environment
+  configuration.
+- Live events and presence are held in memory by the API process. Multiple API
+  instances do not share event/presence state without an external pub/sub
+  service.
+- Offline mutations are device-local. Offline workspace/member management,
+  automatic conflict merging, and cross-device queue synchronization are not
+  provided.
+- Board descriptions use a plain text editor rather than a rich-text editor.
+  Undo is limited to supported card and list mutations; label, checklist, and
+  comment actions are not undoable.
+- Email invitations require working SMTP credentials. Authentication is
+  rate-limited per API process; shared rate-limit storage is not configured.
+- The optional AI feature and dedicated keyboard-shortcut workflows are not
+  included.
 
 ## AI disclosure
 
-AI assistance (Copilot SDK in VS Code) was used to inspect the existing
-application, implement and refine server/client changes, add tests and a
-load-test script, and draft this documentation. The server and client builds,
-client lint, all 8 automated tests, and the 50-user load test passed locally.
+AI assistance (Copilot SDK in VS Code) was used to inspect and modify the
+application, add tests and a load-test script, and draft this documentation.
+The load-test result above was produced by running the repository's load-test
+script locally.
