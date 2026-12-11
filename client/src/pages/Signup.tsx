@@ -1,6 +1,7 @@
 
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { isAxiosError } from "axios";
 import {
   Eye,
   EyeOff,
@@ -13,6 +14,7 @@ import { signupUser } from "../services/auth.service";
 
 export default function Signup() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -32,14 +34,19 @@ export default function Signup() {
       navigate("/login", {
         state: {
           message: "Account created successfully! Please sign in.",
+          redirectTo: (location.state as { redirectTo?: string } | null)?.redirectTo,
         },
       });
     } catch (err) {
-      const errorMessage = (
-        err as { response?: { data?: { message?: string } } }
-      ).response?.data?.message;
-
-      setError(errorMessage || "Signup failed. Please try again.");
+      console.error("Signup request failed", err);
+      if (isAxiosError(err) && !err.response) {
+        setError("Cannot reach the SyncBoard server. Please make sure it is running, then try again.");
+      } else {
+        const errorMessage = (
+          err as { response?: { data?: { message?: string } } }
+        ).response?.data?.message;
+        setError(errorMessage || "Signup failed. Please try again.");
+      }
     } finally {
       setLoading(false);
     }

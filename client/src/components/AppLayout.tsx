@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   FolderKanban,
@@ -15,14 +15,17 @@ import {
 
 import useAuthStore from "../store/auth.store";
 import { logoutUser } from "../services/auth.service";
+import FeedbackBanner from "./FeedbackBanner";
 
 function AppLayout() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const user = useAuthStore((state) => state.user);
   const clearUser = useAuthStore((state) => state.clearUser);
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   async function handleLogout() {
     try {
@@ -31,15 +34,15 @@ function AppLayout() {
       navigate("/login");
     } catch (error) {
       console.error("Logout failed:", error);
-      alert("Logout failed. Please try again.");
+      setLogoutError("Logout failed. Please try again.");
     }
   }
 
   const navigation = [
-    { name: "Overview", path: "/dashboard", icon: LayoutDashboard },
-    { name: "My Tasks", path: "/dashboard", icon: CheckSquare },
+    { name: "Overview", path: "/dashboard", icon: LayoutDashboard, end: true },
+    { name: "My Tasks", path: "/tasks", icon: CheckSquare, end: true },
     { name: "Projects", path: "/projects", icon: FolderKanban },
-    { name: "Team", path: "/dashboard", icon: Users },
+    { name: "Team", path: "/team", icon: Users, end: true },
   ];
 
   return (
@@ -85,10 +88,11 @@ function AppLayout() {
                 <NavLink
                   key={item.name}
                   to={item.path}
+                  end={item.end}
                   onClick={() => setSidebarOpen(false)}
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
-                      isActive && item.name === "Projects"
+                      isActive || (item.name === "Team" && /^\/workspaces\/[^/]+\/team$/.test(location.pathname))
                         ? "bg-indigo-500/20 font-semibold text-indigo-300"
                         : "text-slate-400 hover:bg-white/5 hover:text-white"
                     }`
@@ -103,13 +107,21 @@ function AppLayout() {
         </div>
 
         <div className="mt-auto shrink-0 p-4">
-          <button
-            type="button"
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-400 hover:bg-white/5 hover:text-white"
+          <NavLink
+            to="/settings"
+            end
+            onClick={() => setSidebarOpen(false)}
+            className={({ isActive }) =>
+              `flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
+                isActive
+                  ? "bg-indigo-500/20 font-semibold text-indigo-300"
+                  : "text-slate-400 hover:bg-white/5 hover:text-white"
+              }`
+            }
           >
             <Settings size={18} />
             Settings
-          </button>
+          </NavLink>
 
           <div className="my-3 border-t border-white/10" />
 
@@ -150,6 +162,12 @@ function AppLayout() {
           </button>
           <span className="font-bold text-slate-900">SyncBoard</span>
         </header>
+
+        {logoutError && (
+          <div className="fixed right-4 top-20 z-[100] w-[calc(100%-2rem)] max-w-md">
+            <FeedbackBanner message={logoutError} onDismiss={() => setLogoutError("")} />
+          </div>
+        )}
 
         <Outlet />
       </main>

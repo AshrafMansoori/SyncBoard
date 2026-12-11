@@ -19,6 +19,7 @@ import {
   type TaskStatus,
   type TaskPriority,
 } from "../services/task.service";
+import FeedbackBanner from "../components/FeedbackBanner";
 
 function ProjectDetails() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -26,6 +27,7 @@ function ProjectDetails() {
 
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
+  const [pageError, setPageError] = useState("");
 
   // Create task states
   const [creating, setCreating] = useState(false);
@@ -59,7 +61,7 @@ function ProjectDetails() {
         setTasks(data);
       } catch (error) {
         console.error("Failed to load tasks:", error);
-        alert("Could not load tasks.");
+        setPageError("Could not load tasks. Please try again.");
       } finally {
         setLoading(false);
       }
@@ -78,6 +80,7 @@ function ProjectDetails() {
 
   try {
     setCreating(true);
+    setPageError("");
 
     const task = await createTask({
       title: title.trim(),
@@ -98,7 +101,7 @@ function ProjectDetails() {
     setShowForm(false);
   } catch (error) {
     console.error("Failed to create task:", error);
-    alert("Could not create task.");
+    setPageError("Could not create task. Please try again.");
   } finally {
     setCreating(false);
   }
@@ -125,6 +128,7 @@ function ProjectDetails() {
     setEditTitle("");
     setEditDescription("");
     setEditPriority("MEDIUM");
+    setEditDueDate("");
   }
 
   // Update task
@@ -137,6 +141,7 @@ function ProjectDetails() {
 
     try {
       setUpdating(true);
+      setPageError("");
 
       const updatedTask = await updateTask(editingTaskId, {
   title: editTitle.trim(),
@@ -158,9 +163,10 @@ function ProjectDetails() {
       setEditTitle("");
       setEditDescription("");
       setEditPriority("MEDIUM");
+      setEditDueDate("");
     } catch (error) {
       console.error("Failed to update task:", error);
-      alert("Could not update task.");
+      setPageError("Could not update task. Please try again.");
     } finally {
       setUpdating(false);
     }
@@ -172,6 +178,7 @@ function ProjectDetails() {
     status: TaskStatus
   ) {
     try {
+      setPageError("");
       const updatedTask = await updateTask(taskId, { status });
 
       setTasks((prev) =>
@@ -181,7 +188,7 @@ function ProjectDetails() {
       );
     } catch (error) {
       console.error("Failed to update task:", error);
-      alert("Could not update task status.");
+      setPageError("Could not update task status. Please try again.");
     }
   }
 
@@ -192,6 +199,7 @@ function ProjectDetails() {
     }
 
     try {
+      setPageError("");
       await deleteTask(taskId);
 
       setTasks((prev) =>
@@ -199,7 +207,7 @@ function ProjectDetails() {
       );
     } catch (error) {
       console.error("Failed to delete task:", error);
-      alert("Could not delete task.");
+      setPageError("Could not delete task. Please try again.");
     }
   }
 
@@ -249,6 +257,12 @@ function ProjectDetails() {
               Manage and track your project tasks.
             </p>
           </div>
+
+          {pageError && (
+            <div className="mb-5">
+              <FeedbackBanner message={pageError} onDismiss={() => setPageError("")} />
+            </div>
+          )}
 
           <button
             onClick={() => setShowForm(true)}
@@ -435,6 +449,19 @@ function ProjectDetails() {
               </select>
             </div>
 
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-700">
+                Due Date
+              </label>
+
+              <input
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+              />
+            </div>
+
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
@@ -458,118 +485,108 @@ function ProjectDetails() {
       )}
 
       {/* Edit Task Modal */}
-      
+      {showEditForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <form
+            onSubmit={handleUpdateTask}
+            className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-bold text-slate-900">
+                Edit Task
+              </h2>
 
-{/* Create Task Modal */}
-{showForm && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-    <form
-      onSubmit={handleCreateTask}
-      className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl"
-    >
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-slate-900">
-          Create Task
-        </h2>
+              <button
+                type="button"
+                onClick={closeEditForm}
+                disabled={updating}
+                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
+              >
+                <X size={20} />
+              </button>
+            </div>
 
-        <button
-          type="button"
-          onClick={() => setShowForm(false)}
-          disabled={creating}
-          className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
-        >
-          <X size={20} />
-        </button>
-      </div>
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-700">
+                Task Title
+              </label>
 
-      {/* Task Title */}
-      <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700">
-          Task Title
-        </label>
+              <input
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                required
+                maxLength={150}
+                placeholder="Enter task title"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+              />
+            </div>
 
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          required
-          maxLength={150}
-          placeholder="Enter task title"
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-        />
-      </div>
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-700">
+                Description
+              </label>
 
-      {/* Description */}
-      <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700">
-          Description
-        </label>
+              <textarea
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                rows={3}
+                placeholder="Task description"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+              />
+            </div>
 
-        <textarea
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          rows={3}
-          placeholder="Task description"
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-        />
-      </div>
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-700">
+                Priority
+              </label>
 
-      {/* Priority */}
-      <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700">
-          Priority
-        </label>
+              <select
+                value={editPriority}
+                onChange={(e) =>
+                  setEditPriority(e.target.value as TaskPriority)
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              >
+                <option value="LOW">Low</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="HIGH">High</option>
+              </select>
+            </div>
 
-        <select
-          value={priority}
-          onChange={(e) =>
-            setPriority(e.target.value as TaskPriority)
-          }
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-        >
-          <option value="LOW">Low</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="HIGH">High</option>
-        </select>
-      </div>
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-700">
+                Due Date
+              </label>
 
-      {/* Due Date */}
-      <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700">
-          Due Date
-        </label>
+              <input
+                type="date"
+                value={editDueDate}
+                onChange={(e) => setEditDueDate(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+              />
+            </div>
 
-        <input
-          type="date"
-          value={dueDate}
-          onChange={(e) => setDueDate(e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-        />
-      </div>
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={closeEditForm}
+                disabled={updating}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
 
-      {/* Action Buttons */}
-      <div className="flex justify-end gap-3 pt-2">
-        <button
-          type="button"
-          onClick={() => setShowForm(false)}
-          disabled={creating}
-          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
-        >
-          Cancel
-        </button>
-
-        <button
-          type="submit"
-          disabled={creating || !title.trim()}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
-        >
-          {creating ? "Creating..." : "Create Task"}
-        </button>
-      </div>
-    </form>
-  </div>
-)}
-
-
+              <button
+                type="submit"
+                disabled={updating || !editTitle.trim()}
+                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+              >
+                {updating ? "Updating..." : "Update Task"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

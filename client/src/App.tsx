@@ -9,8 +9,13 @@ import {
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Dashboard from "./pages/Dashboard";
+import MyTasks from "./pages/MyTasks";
 import Projects from "./pages/Projects";
-import ProjectDetails from "./pages/ProjectDetails";
+import Teams from "./pages/Teams";
+import BoardPage from "./pages/BoardPage";
+import WorkspaceTeam from "./pages/WorkspaceTeam";
+import InviteAccept from "./pages/InviteAccept";
+import Settings from "./pages/Settings";
 import AppLayout from "./components/AppLayout";
 
 import useAuthStore from "./store/auth.store";
@@ -76,14 +81,20 @@ function App() {
         }
       />
 
+      <Route path="/invite/:token" element={<InviteAccept />} />
+
       <Route
         element={
           isAuthenticated ? <AppLayout /> : <Navigate to="/login" />
         }
       >
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/tasks" element={<MyTasks />} />
         <Route path="/projects" element={<Projects />} />
-        <Route path="/projects/:projectId" element={<ProjectDetails />} />
+        <Route path="/team" element={<Teams />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/projects/:projectId" element={<BoardPage />} />
+        <Route path="/workspaces/:workspaceId/team" element={<WorkspaceTeam />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

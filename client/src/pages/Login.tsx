@@ -25,6 +25,9 @@ export default function Login() {
   const successMessage = (
     location.state as { message?: string } | null
   )?.message;
+  const redirectTo = (
+    location.state as { redirectTo?: string } | null
+  )?.redirectTo;
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -34,7 +37,11 @@ export default function Login() {
     try {
       const response = await loginUser({ email, password });
       setUser(response.data.user);
-      navigate("/dashboard");
+      navigate(
+        redirectTo?.startsWith("/") && !redirectTo.startsWith("//")
+          ? redirectTo
+          : "/dashboard",
+      );
     } catch (err) {
       const errorMessage = (
         err as { response?: { data?: { message?: string } } }

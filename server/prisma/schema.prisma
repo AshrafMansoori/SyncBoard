@@ -20,8 +20,13 @@ model User {
   // Workspace relationships
   ownedWorkspaces      Workspace[]       @relation("WorkspaceOwner")
   workspaceMemberships WorkspaceMember[]
+  sentWorkspaceInvitations WorkspaceInvitation[] @relation("WorkspaceInvitationCreator")
 
   assignedTasks Task[] @relation("TaskAssignee")
+  comments      TaskComment[]
+  activities    BoardActivity[]
+  notifications Notification[]
+  presences     BoardPresence[]
 }
 
 model Session {
@@ -41,7 +46,26 @@ enum WorkspaceRole {
   OWNER
   ADMIN
   MEMBER
+  VIEWER
 }
+
+model WorkspaceInvitation {
+  id           String        @id @default(uuid())
+  workspaceId  String
+  invitedById  String
+  invitedEmail String?
+  role         WorkspaceRole @default(MEMBER)
+  tokenHash    String        @unique
+  expiresAt    DateTime
+  acceptedAt   DateTime?
+  createdAt    DateTime      @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy User      @relation("WorkspaceInvitationCreator", fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, expiresAt])
+}
+
 enum TaskStatus {
   TODO
   IN_PROGRESS
@@ -64,6 +88,7 @@ model Workspace {
 
   owner    User              @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   members  WorkspaceMember[]
+  invitations WorkspaceInvitation[]
   projects Project[]
 
   @@index([ownerId])
@@ -88,16 +113,37 @@ model Project {
   name        String
   description String?
   workspaceId String
+  revision    Int      @default(0)
+  archivedAt  DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   tasks Task[]
+  lists BoardList[]
+  labels Label[]
+  activities BoardActivity[]
+  notifications Notification[]
+  presences BoardPresence[]
 
   @@index([workspaceId])
 }
 
+model BoardList {
+  id        String   @id @default(uuid())
+  name      String
+  projectId String
+  position  Int      @default(0)
+  archivedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks   Task[]
+
+  @@index([projectId, position])
+}
 
 model Task {
   id          String       @id @default(uuid())
@@ -107,6 +153,10 @@ model Task {
   priority    TaskPriority @default(MEDIUM)
 
   projectId   String
+  listId      String
+  position    Int          @default(0)
+  revision    Int          @default(0)
+  archivedAt  DateTime?
   assigneeId  String?
 
   dueDate     DateTime?
@@ -115,10 +165,131 @@ model Task {
   updatedAt   DateTime @updatedAt
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  list    BoardList @relation(fields: [listId], references: [id], onDelete: Cascade)
 
   assignee User? @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  labels   TaskLabel[]
+  checklistItems ChecklistItem[]
+  comments TaskComment[]
+  activities BoardActivity[]
+  notifications Notification[]
 
   @@index([projectId])
   @@index([assigneeId])
   @@index([status])
+  @@index([listId, position])
+}
+
+model Label {
+  id        String      @id @default(uuid())
+  projectId String
+  name      String
+  color     String      @default("#6366f1")
+  createdAt DateTime    @default(now())
+
+  project Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks   TaskLabel[]
+
+  @@unique([projectId, name])
+  @@index([projectId])
+}
+
+model TaskLabel {
+  taskId  String
+  labelId String
+
+  task  Task  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  label Label @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, labelId])
+  @@index([labelId])
+}
+
+model ChecklistItem {
+  id        String   @id @default(uuid())
+  taskId    String
+  text      String
+  completed Boolean  @default(false)
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, position])
+}
+
+model TaskComment {
+  id        String   @id @default(uuid())
+  taskId    String
+  userId    String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+}
+
+model BoardActivity {
+  id            String   @id @default(uuid())
+  projectId     String
+  taskId        String?
+  actorId       String
+  targetType    String?
+  targetId      String?
+  action        String
+  description   String
+  beforeState   Json?
+  afterRevision Int?
+  undoable      Boolean  @default(false)
+  undoneAt      DateTime?
+  createdAt     DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task    Task?   @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  actor   User    @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@index([taskId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId, createdAt])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  projectId String
+  taskId    String?
+  kind      String
+  content   String
+  sourceKey String
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task    Task?   @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, sourceKey])
+  @@index([userId, readAt, createdAt])
+}
+
+model BoardPresence {
+  id         String   @id @default(uuid())
+  projectId  String
+  userId     String
+  clientId   String
+  userName   String
+  cardId     String?
+  editing    Boolean  @default(false)
+  seenAt     DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId, clientId])
+  @@index([projectId, seenAt])
 }

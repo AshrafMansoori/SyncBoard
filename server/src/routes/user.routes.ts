@@ -2,6 +2,12 @@
 import { Router } from "express";
 import { authenticate } from "../middleware/auth.middleware.js";
 import ApiResponse from "../utils/ApiResponse.js";
+import validate from "../middleware/validate.middleware.js";
+import { updatePassword, updateProfile } from "../controllers/user.controller.js";
+import {
+  changePasswordSchema,
+  updateProfileSchema,
+} from "../validators/user.validator.js";
 
 const router = Router();
 
@@ -15,5 +21,8 @@ router.get("/me", authenticate, (req, res) => {
     })
   );
 });
+
+router.patch("/me", authenticate, validate(updateProfileSchema), updateProfile);
+router.put("/me/password", authenticate, validate(changePasswordSchema), updatePassword);
 
 export default router;
