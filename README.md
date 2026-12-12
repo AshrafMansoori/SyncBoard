@@ -5,7 +5,7 @@ React, TypeScript, and Vite; the API uses Express and TypeScript; PostgreSQL,
 accessed through Prisma, is the persistent source of truth.
 
 # livelink
-[https://sync-board-green.vercel.app/signup](https://sync-board-green.vercel.app/login)
+https://sync-board-green.vercel.app/
 
 # Home
 <img width="1917" height="912" alt="image" src="https://github.com/user-attachments/assets/10112e49-3185-46cb-8aa4-b7748aa1b4a1" />
