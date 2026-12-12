@@ -4,11 +4,18 @@ SyncBoard is a collaborative task-board application. The client is built with
 React, TypeScript, and Vite; the API uses Express and TypeScript; PostgreSQL,
 accessed through Prisma, is the persistent source of truth.
 
+# livelink
+https://sync-board-green.vercel.app/signup
+
 # Home
 <img width="1917" height="912" alt="image" src="https://github.com/user-attachments/assets/10112e49-3185-46cb-8aa4-b7748aa1b4a1" />
+
 # projects
+
 <img width="1916" height="905" alt="image" src="https://github.com/user-attachments/assets/cfed8842-9101-41d2-8fb7-bcf3619d4bbe" />
+
 # Tasks
+
 <img width="1916" height="902" alt="image" src="https://github.com/user-attachments/assets/94e6cda2-1c2a-4b30-b5c0-79806aef2f60" />
 
 
