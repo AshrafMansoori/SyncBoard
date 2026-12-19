@@ -160,6 +160,16 @@ stores users, workspaces, memberships, boards, cards, and collaboration data.
 Server-Sent Events notify connected board clients of changes; the browser then
 fetches the latest board state through the API.
 
+### Production deployment
+
+The Vercel project should use `client/` as its Root Directory so it picks up
+`client/vercel.json`. Its rewrite sends direct page requests (including browser
+refreshes on React Router URLs) to the Vite app entry point. Deploy the Express
+API separately, for example as a Render web service, and set the client's
+`VITE_API_URL` to that API's `/api` URL. If the client itself is hosted on
+Render, configure a static-site rewrite from `/*` to `/index.html` in Render
+instead.
+
 ## Syncing and conflict handling
 
 - Online board mutations go through the API. Card updates carry a revision;
